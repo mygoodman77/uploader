@@ -1,0 +1,311 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-sans)}
+.card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:1.25rem;margin-bottom:1rem}
+.label{font-size:12px;color:var(--color-text-secondary);margin-bottom:4px;display:block}
+input[type=text],input[type=password]{width:100%;font-size:13px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.btn{font-size:13px;padding:0 14px;height:36px;cursor:pointer;border-radius:var(--border-radius-md);display:inline-flex;align-items:center;gap:6px}
+.btn-primary{background:var(--color-text-primary);color:var(--color-background-primary);border:none}
+.btn-primary:hover{opacity:0.85}
+.btn-primary:disabled{opacity:0.4;cursor:default}
+.btn-sm{height:30px;font-size:12px;padding:0 10px}
+.drop-zone{border:1.5px dashed var(--color-border-secondary);border-radius:var(--border-radius-lg);padding:2rem;text-align:center;cursor:pointer;transition:background 0.15s}
+.drop-zone.over{background:var(--color-background-secondary)}
+.drop-zone p{color:var(--color-text-secondary);font-size:13px;margin-top:8px}
+.file-list{margin-top:1rem}
+.file-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-tertiary);margin-bottom:6px;font-size:13px}
+.file-item .name{flex:1;color:var(--color-text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file-item .size{color:var(--color-text-tertiary);font-size:11px;white-space:nowrap}
+.file-item .status{font-size:11px;white-space:nowrap;display:flex;align-items:center;gap:4px}
+.status-pending{color:var(--color-text-tertiary)}
+.status-uploading{color:var(--color-text-info)}
+.status-done{color:var(--color-text-success)}
+.status-error{color:var(--color-text-danger)}
+.browser-item{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:var(--border-radius-md);font-size:13px;cursor:pointer;border:0.5px solid transparent}
+.browser-item:hover{background:var(--color-background-secondary);border-color:var(--color-border-tertiary)}
+.browser-item .bname{flex:1;color:var(--color-text-primary)}
+.browser-item .bsize{color:var(--color-text-tertiary);font-size:11px}
+.breadcrumb{font-size:12px;color:var(--color-text-secondary);margin-bottom:10px;display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.breadcrumb span{cursor:pointer;color:var(--color-text-info)}
+.breadcrumb span:hover{text-decoration:underline}
+.tab-bar{display:flex;gap:2px;margin-bottom:1rem;border-bottom:0.5px solid var(--color-border-tertiary);padding-bottom:0}
+.tab{padding:8px 16px;font-size:13px;cursor:pointer;color:var(--color-text-secondary);border-bottom:2px solid transparent;margin-bottom:-0.5px}
+.tab.active{color:var(--color-text-primary);border-bottom-color:var(--color-text-primary);font-weight:500}
+.msg{font-size:12px;padding:8px 12px;border-radius:var(--border-radius-md);margin-top:8px}
+.msg-success{background:var(--color-background-success);color:var(--color-text-success)}
+.msg-error{background:var(--color-background-danger);color:var(--color-text-danger)}
+.msg-info{background:var(--color-background-info);color:var(--color-text-info)}
+.progress-bar{height:3px;background:var(--color-border-tertiary);border-radius:2px;margin-top:6px;overflow:hidden}
+.progress-fill{height:100%;background:var(--color-text-success);transition:width 0.3s}
+.section-title{font-size:13px;font-weight:500;color:var(--color-text-primary);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.spinner{width:12px;height:12px;border:1.5px solid var(--color-border-secondary);border-top-color:var(--color-text-info);border-radius:50%;animation:spin 0.6s linear infinite;display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+.empty{text-align:center;padding:2rem;color:var(--color-text-tertiary);font-size:13px}
+.connected-badge{background:var(--color-background-success);color:var(--color-text-success);font-size:11px;padding:2px 8px;border-radius:var(--border-radius-md);display:inline-flex;align-items:center;gap:4px}
+</style>
+
+<h2 class="sr-only">GitHub batch file uploader with repository browser</h2>
+
+<div id="app" style="padding:1rem 0">
+
+<div class="card" id="config-card">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+    <span class="section-title" style="margin:0"><i class="ti ti-brand-github" aria-hidden="true" style="font-size:18px"></i> GitHub connection</span>
+    <span id="conn-badge" style="display:none" class="connected-badge"><i class="ti ti-check" style="font-size:12px"></i> connected</span>
+  </div>
+  <div class="row" style="margin-bottom:10px">
+    <div>
+      <label class="label">Personal access token (PAT)</label>
+      <div style="display:flex;gap:6px">
+        <input type="password" id="pat" placeholder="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" style="flex:1">
+        <button class="btn btn-sm" onclick="togglePat()" id="eye-btn" title="show/hide"><i class="ti ti-eye" style="font-size:14px" aria-hidden="true"></i></button>
+      </div>
+    </div>
+    <div>
+      <label class="label">Repository <span style="color:var(--color-text-tertiary)">(owner/repo)</span></label>
+      <input type="text" id="repo" placeholder="mygoodman77">
+    </div>
+  </div>
+  <div class="row3" style="margin-bottom:12px">
+    <div>
+      <label class="label">Branch</label>
+      <input type="text" id="branch" placeholder="main" value="main">
+    </div>
+    <div>
+      <label class="label">Upload path in repo</label>
+      <input type="text" id="upload-path" placeholder="assets/images/">
+    </div>
+    <div>
+      <label class="label">Commit message</label>
+      <input type="text" id="commit-msg" placeholder="Upload files via uploader" value="Upload files via uploader">
+    </div>
+  </div>
+  <div style="display:flex;gap:8px">
+    <button class="btn btn-primary" onclick="connect()"><i class="ti ti-plug" aria-hidden="true" style="font-size:14px"></i> Connect</button>
+    <button class="btn btn-sm" onclick="clearConfig()"><i class="ti ti-refresh" aria-hidden="true" style="font-size:13px"></i> Reset</button>
+  </div>
+  <div id="conn-msg"></div>
+</div>
+
+<div id="main-section" style="display:none">
+  <div class="tab-bar">
+    <div class="tab active" onclick="switchTab('upload')" id="tab-upload"><i class="ti ti-upload" aria-hidden="true" style="font-size:14px"></i> Upload files</div>
+    <div class="tab" onclick="switchTab('browse')" id="tab-browse"><i class="ti ti-folder" aria-hidden="true" style="font-size:14px"></i> Browse repo</div>
+  </div>
+
+  <div id="panel-upload">
+    <div class="card">
+      <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+        <i class="ti ti-cloud-upload" aria-hidden="true" style="font-size:32px;color:var(--color-text-tertiary)"></i>
+        <p>Click to select files or drag & drop here</p>
+        <p style="font-size:11px;margin-top:4px">Multiple files supported — any format</p>
+        <input type="file" id="file-input" multiple style="display:none" onchange="handleFiles(this.files)">
+      </div>
+
+      <div id="file-list" class="file-list" style="display:none">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+          <span class="section-title" style="margin:0"><i class="ti ti-files" aria-hidden="true" style="font-size:15px"></i> Selected files (<span id="file-count">0</span>)</span>
+          <button class="btn btn-sm" onclick="clearFiles()"><i class="ti ti-x" aria-hidden="true" style="font-size:13px"></i> Clear</button>
+        </div>
+        <div id="files-container"></div>
+        <div class="progress-bar" id="overall-progress" style="display:none"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+        <div style="margin-top:12px;display:flex;gap:8px;align-items:center">
+          <button class="btn btn-primary" id="upload-btn" onclick="uploadAll()"><i class="ti ti-upload" aria-hidden="true" style="font-size:14px"></i> Upload all to GitHub</button>
+          <span id="upload-summary" style="font-size:12px;color:var(--color-text-secondary)"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="panel-browse" style="display:none">
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+        <span class="section-title" style="margin:0"><i class="ti ti-folder-open" aria-hidden="true" style="font-size:15px"></i> Repository files</span>
+        <button class="btn btn-sm" onclick="loadBrowser(currentBrowsePath)"><i class="ti ti-refresh" aria-hidden="true" style="font-size:13px"></i> Refresh</button>
+      </div>
+      <div class="breadcrumb" id="breadcrumb"></div>
+      <div id="browser-list"></div>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<script>
+let config={};let selectedFiles=[];let currentBrowsePath='';
+
+function switchTab(t){
+  document.getElementById('panel-upload').style.display=t==='upload'?'block':'none';
+  document.getElementById('panel-browse').style.display=t==='browse'?'block':'none';
+  document.getElementById('tab-upload').className='tab'+(t==='upload'?' active':'');
+  document.getElementById('tab-browse').className='tab'+(t==='browse'?' active':'');
+  if(t==='browse')loadBrowser('');
+}
+
+function togglePat(){
+  const p=document.getElementById('pat');
+  p.type=p.type==='password'?'text':'password';
+}
+
+function showMsg(id,msg,type){
+  const el=document.getElementById(id);
+  el.innerHTML=`<div class="msg msg-${type}">${msg}</div>`;
+  if(type!=='error')setTimeout(()=>{el.innerHTML=''},4000);
+}
+
+async function connect(){
+  const pat=document.getElementById('pat').value.trim();
+  const repo=document.getElementById('repo').value.trim();
+  const branch=document.getElementById('branch').value.trim()||'main';
+  if(!pat||!repo){showMsg('conn-msg','PAT and repository required','error');return;}
+  showMsg('conn-msg','<span class="spinner"></span> Verifying...','info');
+  try{
+    const r=await fetch(`https://api.github.com/repos/${repo}`,{headers:{Authorization:`token ${pat}`,'Accept':'application/vnd.github.v3+json'}});
+    if(!r.ok){const e=await r.json();showMsg('conn-msg',e.message||'Connection failed','error');return;}
+    const d=await r.json();
+    config={pat,repo,branch,uploadPath:document.getElementById('upload-path').value.trim(),commitMsg:document.getElementById('commit-msg').value.trim()||'Upload files via uploader'};
+    document.getElementById('conn-badge').style.display='inline-flex';
+    document.getElementById('main-section').style.display='block';
+    showMsg('conn-msg',`Connected to <strong>${d.full_name}</strong> (${d.private?'private':'public'})${d.default_branch?` · default branch: ${d.default_branch}`:''}`, 'success');
+  }catch(e){showMsg('conn-msg','Network error: '+e.message,'error');}
+}
+
+function clearConfig(){
+  ['pat','repo','branch','upload-path','commit-msg'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el)el.value=id==='branch'?'main':id==='commit-msg'?'Upload files via uploader':'';
+  });
+  document.getElementById('conn-badge').style.display='none';
+  document.getElementById('main-section').style.display='none';
+  document.getElementById('conn-msg').innerHTML='';
+  config={};
+}
+
+const dz=document.getElementById('drop-zone');
+dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('over')});
+dz.addEventListener('dragleave',()=>dz.classList.remove('over'));
+dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('over');handleFiles(e.dataTransfer.files)});
+
+function handleFiles(files){
+  for(const f of files){
+    if(!selectedFiles.find(x=>x.file.name===f.name&&x.file.size===f.size)){
+      selectedFiles.push({file:f,status:'pending',id:Date.now()+Math.random()});
+    }
+  }
+  renderFileList();
+}
+
+function renderFileList(){
+  const c=document.getElementById('files-container');
+  const fl=document.getElementById('file-list');
+  if(!selectedFiles.length){fl.style.display='none';return;}
+  fl.style.display='block';
+  document.getElementById('file-count').textContent=selectedFiles.length;
+  c.innerHTML=selectedFiles.map(item=>{
+    const sz=item.file.size<1024?item.file.size+'B':item.file.size<1048576?(item.file.size/1024).toFixed(1)+'KB':(item.file.size/1048576).toFixed(2)+'MB';
+    const sc=item.status==='done'?'status-done':item.status==='error'?'status-error':item.status==='uploading'?'status-uploading':'status-pending';
+    const si=item.status==='done'?'ti-check':item.status==='error'?'ti-x':item.status==='uploading'?'ti-loader':'ti-clock';
+    const st=item.status==='uploading'?`<span class="spinner"></span> uploading`:`<i class="ti ${si}" style="font-size:12px"></i> ${item.status}`;
+    return `<div class="file-item">
+      <i class="ti ti-file" aria-hidden="true" style="font-size:16px;color:var(--color-text-tertiary)"></i>
+      <span class="name" title="${item.file.name}">${item.file.name}</span>
+      <span class="size">${sz}</span>
+      <span class="status ${sc}">${st}</span>
+      <button class="btn btn-sm" onclick="removeFile('${item.id}')" style="padding:0 6px;height:24px" aria-label="remove file"><i class="ti ti-x" style="font-size:12px" aria-hidden="true"></i></button>
+    </div>`;
+  }).join('');
+}
+
+function removeFile(id){
+  selectedFiles=selectedFiles.filter(x=>String(x.id)!==String(id));
+  renderFileList();
+}
+
+function clearFiles(){
+  selectedFiles=[];
+  renderFileList();
+  document.getElementById('upload-summary').textContent='';
+  document.getElementById('overall-progress').style.display='none';
+}
+
+function toBase64(file){
+  return new Promise((res,rej)=>{
+    const r=new FileReader();
+    r.onload=()=>res(r.result.split(',')[1]);
+    r.onerror=rej;
+    r.readAsDataURL(file);
+  });
+}
+
+async function uploadFile(item,idx,total){
+  item.status='uploading';renderFileList();
+  const cfg=config;
+  let path=cfg.uploadPath?cfg.uploadPath.replace(/\/$/,'')+'/' :'';
+  path+=item.file.name;
+  const content=await toBase64(item.file);
+  let sha=undefined;
+  try{
+    const chk=await fetch(`https://api.github.com/repos/${cfg.repo}/contents/${path}?ref=${cfg.branch}`,{headers:{Authorization:`token ${cfg.pat}`,'Accept':'application/vnd.github.v3+json'}});
+    if(chk.ok){const d=await chk.json();sha=d.sha;}
+  }catch(e){}
+  const body={message:cfg.commitMsg,content,branch:cfg.branch};
+  if(sha)body.sha=sha;
+  const r=await fetch(`https://api.github.com/repos/${cfg.repo}/contents/${path}`,{method:'PUT',headers:{Authorization:`token ${cfg.pat}`,'Accept':'application/vnd.github.v3+json','Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(r.ok){item.status='done';}else{const e=await r.json();item.status='error';item.error=e.message;}
+  document.getElementById('progress-fill').style.width=Math.round(((idx+1)/total)*100)+'%';
+  renderFileList();
+}
+
+async function uploadAll(){
+  const pending=selectedFiles.filter(x=>x.status!=='done');
+  if(!pending.length){return;}
+  document.getElementById('upload-btn').disabled=true;
+  document.getElementById('overall-progress').style.display='block';
+  document.getElementById('progress-fill').style.width='0%';
+  document.getElementById('upload-summary').textContent='';
+  for(let i=0;i<pending.length;i++){
+    try{await uploadFile(pending[i],i,pending.length);}
+    catch(e){pending[i].status='error';pending[i].error=e.message;renderFileList();}
+  }
+  document.getElementById('upload-btn').disabled=false;
+  const done=selectedFiles.filter(x=>x.status==='done').length;
+  const err=selectedFiles.filter(x=>x.status==='error').length;
+  document.getElementById('upload-summary').textContent=`${done} uploaded${err?', '+err+' failed':''}`;
+}
+
+let currentBrowsePath='';
+async function loadBrowser(path){
+  currentBrowsePath=path;
+  const bl=document.getElementById('browser-list');
+  const bc=document.getElementById('breadcrumb');
+  bl.innerHTML=`<div class="empty"><span class="spinner"></span> Loading...</div>`;
+  const cfg=config;
+  const parts=['root',...(path?path.split('/').filter(Boolean):[])];
+  bc.innerHTML=parts.map((p,i)=>{
+    const tp=parts.slice(1,i+1).join('/');
+    return i<parts.length-1?`<span onclick="loadBrowser('${tp}')">${p}</span><i class="ti ti-chevron-right" aria-hidden="true" style="font-size:11px;color:var(--color-text-tertiary)"></i>`:`<span style="color:var(--color-text-primary);cursor:default">${p}</span>`;
+  }).join('');
+  try{
+    const r=await fetch(`https://api.github.com/repos/${cfg.repo}/contents/${path}?ref=${cfg.branch}`,{headers:{Authorization:`token ${cfg.pat}`,'Accept':'application/vnd.github.v3+json'}});
+    if(!r.ok){const e=await r.json();bl.innerHTML=`<div class="empty" style="color:var(--color-text-danger)">${e.message}</div>`;return;}
+    const items=await r.json();
+    if(!items.length){bl.innerHTML=`<div class="empty">Empty folder</div>`;return;}
+    const sorted=[...items.filter(x=>x.type==='dir'),...items.filter(x=>x.type==='file')];
+    bl.innerHTML=sorted.map(item=>{
+      const isDir=item.type==='dir';
+      const sz=item.size?item.size<1024?item.size+'B':item.size<1048576?(item.size/1024).toFixed(1)+'KB':(item.size/1048576).toFixed(2)+'MB':'';
+      const icon=isDir?'ti-folder':'ti-file';
+      const onclick=isDir?`loadBrowser('${item.path}')`:item.download_url?`openLink('${item.html_url}')`:''
+      return `<div class="browser-item" onclick="${onclick}">
+        <i class="ti ${icon}" aria-hidden="true" style="font-size:16px;color:${isDir?'var(--color-text-warning)':'var(--color-text-tertiary)'}"></i>
+        <span class="bname">${item.name}</span>
+        ${!isDir?`<span class="bsize">${sz}</span>`:''}
+        ${!isDir?`<a href="${item.html_url}" target="_blank" style="color:var(--color-text-info);text-decoration:none;font-size:12px" aria-label="view on GitHub"><i class="ti ti-external-link" style="font-size:14px" aria-hidden="true"></i></a>`:'<i class="ti ti-chevron-right" aria-hidden="true" style="font-size:13px;color:var(--color-text-tertiary)"></i>'}
+      </div>`;
+    }).join('');
+  }catch(e){bl.innerHTML=`<div class="empty" style="color:var(--color-text-danger)">Error: ${e.message}</div>`;}
+}
+</script>
